@@ -2,7 +2,7 @@
 layout: post
 category: 随笔
 date: 2026-12-02 17:00:00 +0800
-title: "冬天了，还是不想动"
+title: "动了就算"
 subtitle: "爬楼坚持不住之后，我把目标改小了"
 author: "ztow"
 header-img: "img/post-bg-winter-stairs.jpg"
