@@ -86,4 +86,4 @@ tags:
 
 ---
 
-封面图：Pexels / [cottonbro studio](https://www.pexels.com/photo/a-man-exercising-at-home-7016509/)。
+封面图：Pexels / [2161061434](https://www.pexels.com/photo/sunlit-modern-pilates-studio-with-equipment-37573625/)。
