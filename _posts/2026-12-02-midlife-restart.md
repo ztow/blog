@@ -5,7 +5,7 @@ date: 2026-12-02 16:30:00 +0800
 title: "中年空洞感：门后不是尾声，是另一段人生"
 subtitle: "读《中年重启》：把退休改成重新布局，把等待改成这周动手"
 author: "ztow"
-header-img: "https://images.unsplash.com/photo-1643695211836-1b721438f9e6?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=80&w=2400"
+header-img: "img/post-bg-midlife-restart.jpg"
 catalog: true
 tags:
   - 中年
