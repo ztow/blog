@@ -5,7 +5,7 @@ date: 2026-12-02 17:00:00 +0800
 title: "动了就算"
 subtitle: "爬楼坚持不住之后，我把目标改小了"
 author: "ztow"
-header-img: "img/post-bg-winter-move.jpg"
+header-img: "img/post-bg-barbell.jpg"
 catalog: true
 tags:
   - 锻炼
@@ -86,4 +86,4 @@ tags:
 
 ---
 
-封面图：Pexels / [Gu Ko](https://www.pexels.com/photo/cozy-sunlit-dining-room-with-wooden-table-31321862/)。
+封面图：Pexels / [Tima Miroshnichenko](https://www.pexels.com/photo/6389074/)。
