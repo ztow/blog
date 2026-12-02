@@ -5,7 +5,7 @@ date: 2026-12-02 16:30:00 +0800
 title: "中年空洞感：门后不是尾声，是另一段人生"
 subtitle: "读《中年重启》：把退休改成重新布局，把等待改成这周动手"
 author: "ztow"
-header-img: "img/post-bg-aging-reflection.jpg"
+header-img: "https://images.unsplash.com/photo-1643695211836-1b721438f9e6?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=80&w=2400"
 catalog: true
 tags:
   - 中年
@@ -134,3 +134,7 @@ tags:
 对我来说，这本书最有用的一句话不是什么宏大的框架，而是那句最朴素的：选最容易的一件，这周开始。
 
 不必辞职，先加一层。
+
+---
+
+封面图：Unsplash / [Lan Gao](https://unsplash.com/photos/KBuWjEVavM8)。
