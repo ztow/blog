@@ -86,4 +86,4 @@ tags:
 
 ---
 
-封面图：Pexels / [2161061434](https://www.pexels.com/photo/sunlit-modern-pilates-studio-with-equipment-37573625/)。
+封面图：Pexels / [Gu Ko](https://www.pexels.com/photo/cozy-sunlit-dining-room-with-wooden-table-31321862/)。
