@@ -5,7 +5,7 @@ date: 2026-12-02 17:00:00 +0800
 title: "动了就算"
 subtitle: "爬楼坚持不住之后，我把目标改小了"
 author: "ztow"
-header-img: "img/post-bg-winter-stairs.jpg"
+header-img: "img/post-bg-winter-move.jpg"
 catalog: true
 tags:
   - 锻炼
@@ -86,4 +86,4 @@ tags:
 
 ---
 
-封面图：Unsplash / [Rahul Virghat](https://unsplash.com/photos/SsUas3ufWcI)。
+封面图：Unsplash / [bruce mars](https://unsplash.com/photos/wBuPCQiweuA)。
