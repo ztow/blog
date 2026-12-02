@@ -2,8 +2,8 @@
 layout: post
 category: 随笔
 date: 2026-12-02 17:00:00 +0800
-title: "哈尔滨冬天，我把锻炼目标砍到 1 个深蹲"
-subtitle: "爬楼坚持不住之后，换个不跟自己较劲的办法"
+title: "冬天了，还是不想动"
+subtitle: "爬楼坚持不住之后，我把目标改小了"
 author: "ztow"
 header-img: "img/post-bg-winter-stairs.jpg"
 catalog: true
