@@ -86,4 +86,4 @@ tags:
 
 ---
 
-封面图：Unsplash / [bruce mars](https://unsplash.com/photos/wBuPCQiweuA)。
+封面图：Pexels / [cottonbro studio](https://www.pexels.com/photo/a-man-exercising-at-home-7016509/)。
