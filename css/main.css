@@ -228,6 +228,73 @@ button {
 .nav-actions {
   display: flex;
   align-items: center;
+  gap: 14px;
+}
+
+.nav-weather {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  color: var(--text-3);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  transition: color 0.2s ease, opacity 0.25s ease;
+}
+
+.nav-weather.is-ready {
+  display: inline-flex;
+  animation: weatherFadeIn 0.3s ease forwards;
+}
+
+.nav-weather:hover {
+  color: var(--text-2);
+}
+
+.weather-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+  flex: none;
+}
+
+.weather-dot[data-cat="clear"] {
+  background: #e3a03b;
+}
+
+.weather-dot[data-cat="rain"],
+.weather-dot[data-cat="storm"] {
+  background: var(--accent);
+}
+
+.weather-dot[data-cat="snow"] {
+  background: #a5d2ff;
+  box-shadow: 0 0 6px rgba(165, 210, 255, 0.7);
+}
+
+.footer-weather {
+  display: none;
+  font-size: 0.82rem;
+  color: var(--text-3);
+  cursor: default;
+}
+
+.footer-weather.is-ready {
+  display: inline;
+}
+
+@keyframes weatherFadeIn {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 720px) {
+  .nav-weather.is-ready {
+    display: none;
+  }
 }
 
 .theme-toggle {
