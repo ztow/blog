@@ -1,10 +1,11 @@
 /* ztow Blog service worker */
-const CACHE_NAME = "ztow-blog-v4";
+const CACHE_NAME = "ztow-blog-v5";
 const CORE_ASSETS = [
   "./",
   "./offline.html",
   "./css/main.css",
   "./js/main.js",
+  "./js/xmas.js",
   "./img/favicon.ico"
 ];
 

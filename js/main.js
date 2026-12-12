@@ -4,38 +4,54 @@
 
   var root = document.documentElement;
 
-  /* ---------- Theme toggle ---------- */
+  /* ---------- Theme toggle & OS theme live sync ---------- */
   var themeToggle = document.getElementById("themeToggle");
   var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  var systemDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
-  function applyTheme(theme, persist) {
+  function persistSessionTheme(theme) {
+    try { sessionStorage.setItem("ztow_session_theme", theme); } catch (e) {}
+    try { window.name = "ztow_session_theme=" + theme; } catch (e) {}
+  }
+
+  function applyTheme(theme, persistSession) {
+    var bg = theme === "dark" ? "#16181d" : "#ffffff";
     root.setAttribute("data-theme", theme);
-    // Keep the inline anti-flash background in sync, otherwise <html> keeps
-    // the load-time color after toggling (visible in overscroll areas).
-    root.style.backgroundColor = theme === "dark" ? "#0f0e13" : "#faf8f5";
-    if (persist !== false) {
-      try { localStorage.setItem("theme", theme); } catch (e) {}
-      try {
-        document.cookie = "ztow_theme=" + theme + "; path=/; max-age=31536000; SameSite=Lax";
-      } catch (e) {}
-      // window.name survives navigations even when storage & cookies are blocked
-      try { window.name = "ztow_theme=" + theme; } catch (e) {}
+    root.style.backgroundColor = bg;
+    if (persistSession !== false) {
+      persistSessionTheme(theme);
     }
     if (themeColorMeta) {
-      themeColorMeta.setAttribute("content", theme === "dark" ? "#0f0e13" : "#faf8f5");
+      themeColorMeta.setAttribute("content", bg);
     }
+    try {
+      window.dispatchEvent(new CustomEvent("ztow:themechange", { detail: { theme: theme } }));
+    } catch (e) {}
   }
 
   // Keep the browser UI color in sync with the current theme on load
   if (themeColorMeta && root.getAttribute("data-theme")) {
-    themeColorMeta.setAttribute("content", root.getAttribute("data-theme") === "dark" ? "#0f0e13" : "#faf8f5");
+    themeColorMeta.setAttribute("content", root.getAttribute("data-theme") === "dark" ? "#16181d" : "#ffffff");
   }
 
+  // Manual toggle via header button
   if (themeToggle) {
     themeToggle.addEventListener("click", function () {
       var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       applyTheme(next, true);
     });
+  }
+
+  // Live sync whenever the user switches macOS / iOS / Windows system light/dark mode
+  if (systemDarkQuery) {
+    var onSystemThemeChange = function (event) {
+      applyTheme(event.matches ? "dark" : "light", true);
+    };
+    if (typeof systemDarkQuery.addEventListener === "function") {
+      systemDarkQuery.addEventListener("change", onSystemThemeChange);
+    } else if (typeof systemDarkQuery.addListener === "function") {
+      systemDarkQuery.addListener(onSystemThemeChange);
+    }
   }
 
   /* ---------- Header shadow on scroll ---------- */

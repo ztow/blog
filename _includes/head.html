@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="{% if page.description %}{{ page.description | strip_html }}{% else %}{{ site.description | strip_html }}{% endif %}">
     <meta name="keywords" content="{{ site.keyword }}">
-    <meta name="theme-color" content="#faf8f5">
+    <meta name="theme-color" content="#ffffff">
 
     <!-- Open Graph -->
     <meta property="og:title" content="{% if page.title %}{{ page.title }} - {{ site.SEOTitle }}{% else %}{{ site.SEOTitle }}{% endif %}">
@@ -56,40 +56,66 @@
     <!-- Main stylesheet (versioned to bust CDN/browser cache on every deploy) -->
     <link rel="stylesheet" href="{{ "/css/main.css" | prepend: site.baseurl }}?v={{ site.time | date: "%Y%m%d%H%M%S" }}">
 
-    <!-- Set theme before first paint to avoid flash -->
+    <!-- Set theme & holiday state before first paint to avoid flash -->
     <script>
         (function () {
-            function apply(theme) {
-                document.documentElement.setAttribute("data-theme", theme);
-                // Inline background kills the white flash before the stylesheet arrives
-                document.documentElement.style.backgroundColor = theme === "dark" ? "#0f0e13" : "#faf8f5";
-            }
-            function readSavedTheme() {
+            function isHolidaySeason() {
                 try {
-                    var s = localStorage.getItem("theme");
+                    var q = new URLSearchParams(window.location.search).get("xmas");
+                    if (q === "1") return true;
+                    if (q === "0") return false;
+                } catch (e) {}
+                var now = new Date();
+                var m = now.getMonth() + 1;
+                var d = now.getDate();
+                return (m === 12 && d >= 10) || (m === 1 && d <= 3);
+            }
+            function apply(theme, holiday) {
+                var root = document.documentElement;
+                root.setAttribute("data-theme", theme);
+                if (holiday) {
+                    root.setAttribute("data-xmas", "on");
+                } else {
+                    root.removeAttribute("data-xmas");
+                }
+                var bg = theme === "dark" ? "#16181d" : "#ffffff";
+                root.style.backgroundColor = bg;
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute("content", bg);
+            }
+            function readSessionTheme() {
+                try {
+                    var s = sessionStorage.getItem("ztow_session_theme");
                     if (s === "dark" || s === "light") return s;
                 } catch (e) {}
                 try {
-                    var m = document.cookie.match(/(?:^|; )ztow_theme=(dark|light)/);
-                    if (m) return m[1];
-                } catch (e) {}
-                try {
-                    var n = (window.name || "").match(/ztow_theme=(dark|light)/);
+                    var n = (window.name || "").match(/ztow_session_theme=(dark|light)/);
                     if (n) return n[1];
                 } catch (e) {}
                 return null;
             }
             try {
+                // Clear legacy permanent locks so system sync & holiday default work reliably
+                try { localStorage.removeItem("theme"); } catch (e) {}
+                try { document.cookie = "ztow_theme=; path=/; max-age=0"; } catch (e) {}
+
+                var holiday = isHolidaySeason();
                 var preset = document.documentElement.getAttribute("data-theme");
                 if (preset === "dark" || preset === "light") {
-                    apply(preset);
+                    apply(preset, holiday);
                     return;
                 }
-                var saved = readSavedTheme();
-                var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                apply(dark ? 'dark' : 'light');
+                var saved = readSessionTheme();
+                if (saved) {
+                    apply(saved, holiday);
+                    return;
+                }
+                // Holiday season defaults to dark mode; otherwise sync with OS theme
+                var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                var dark = holiday ? true : sysDark;
+                apply(dark ? "dark" : "light", holiday);
             } catch (e) {
-                apply('light');
+                apply("light", false);
             }
         })();
     </script>
