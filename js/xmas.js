@@ -1,4 +1,4 @@
-/* ztow Blog — Holiday / Winter subtle snow & frost effect */
+/* ztow Blog — Holiday / Winter 10-level randomized snow & frost effect */
 (function () {
   "use strict";
 
@@ -14,73 +14,161 @@
     };
   }
 
+  function smoothstep(edge0, edge1, x) {
+    if (edge1 === edge0) return x >= edge0 ? 1 : 0;
+    var t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  }
+
   function isDarkTheme() {
     return root.getAttribute("data-theme") === "dark";
   }
 
-  /* ---------- 1. Organic Snow Cap SVG on top edge ---------- */
-  function attachSnowCap(el, opts) {
+  /* ---------- 10 Distinct Snow Accumulation Levels (Lv.1 .. Lv.10) ---------- */
+  var LEVEL_SPECS = {
+    1:  { baseH: 2.4, amp: 1.5, patches: 1, patchCov: 0.30, skew: 0.30, overhang: 0.5, frost: 0.28 },
+    2:  { baseH: 2.9, amp: 1.8, patches: 2, patchCov: 0.28, skew: 0.20, overhang: 0.7, frost: 0.36 },
+    3:  { baseH: 3.4, amp: 2.1, patches: 1, patchCov: 0.62, skew: 0.60, overhang: 0.8, frost: 0.45 },
+    4:  { baseH: 3.9, amp: 2.4, patches: 2, patchCov: 0.46, skew: 0.35, overhang: 1.0, frost: 0.54 },
+    5:  { baseH: 4.6, amp: 2.7, patches: 0, patchCov: 1.00, skew: 0.25, overhang: 1.1, frost: 0.64 },
+    6:  { baseH: 5.4, amp: 3.4, patches: 0, patchCov: 1.00, skew: 0.68, overhang: 1.3, frost: 0.75 },
+    7:  { baseH: 6.5, amp: 3.8, patches: 0, patchCov: 1.00, skew: 0.35, overhang: 1.6, frost: 0.86 },
+    8:  { baseH: 7.7, amp: 4.3, patches: 0, patchCov: 1.00, skew: 0.52, overhang: 1.9, frost: 0.96 },
+    9:  { baseH: 9.0, amp: 4.9, patches: 0, patchCov: 1.00, skew: 0.60, overhang: 2.3, frost: 1.08 },
+    10: { baseH: 10.4, amp: 5.5, patches: 0, patchCov: 1.00, skew: 0.70, overhang: 2.8, frost: 1.20 }
+  };
+
+  // Fresh random seed per page load; preserved across theme toggles/resizes on the same view
+  var pageBaseSeed = Math.floor(Math.random() * 900000) + 10000;
+  var assignedTargets = null;
+
+  function attachSnowByLevel(el, level, seed, customOpts) {
     if (!el) return;
-    var rect = el.getBoundingClientRect();
-    var W = Math.round(rect.width);
-    if (W < 60) return;
+    customOpts = customOpts || {};
+    level = Math.max(1, Math.min(10, Math.round(level)));
+    var spec = LEVEL_SPECS[level];
+
+    var W = el.offsetWidth;
+    var H = el.offsetHeight;
+    if (W < 48 || H < 24) return;
 
     var isDark = isDarkTheme();
-    var rand = mulberry32(opts.seed || 101);
-    var inset = opts.inset != null ? opts.inset : 20;
-    var baseH = opts.height || 5.8;
-    var svgH = 22;
-    var baseline = 16;
-
-    var p1 = rand() * Math.PI * 2;
-    var p2 = rand() * Math.PI * 2;
-    var p3 = rand() * Math.PI * 2;
-    var p4 = rand() * Math.PI * 2;
-
-    var f1 = ((2.4 + rand() * 1.2) * Math.PI * 2) / W;
-    var f2 = ((7.2 + rand() * 2.5) * Math.PI * 2) / W;
-    var f3 = ((16.5 + rand() * 5.0) * Math.PI * 2) / W;
-    var f4 = ((34.0 + rand() * 8.0) * Math.PI * 2) / W;
-
-    function smoothstep(edge0, edge1, x) {
-      var t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-      return t * t * (3 - 2 * t);
-    }
+    var rand = mulberry32(seed);
+    var cs = window.getComputedStyle(el);
+    var br = parseFloat(cs.borderTopLeftRadius) || 14;
+    var inset =
+      customOpts.inset != null
+        ? customOpts.inset
+        : Math.min(24, Math.max(10, Math.round(br * 0.78)));
 
     var startX = inset;
     var endX = W - inset;
-    if (endX - startX < 24) return;
-    var taper = Math.min(32, (endX - startX) * 0.14);
+    var span = endX - startX;
+    if (span < 22) return;
 
-    var ptsTop = [];
-    var ptsMid = [];
-    var step = 2.5;
-    for (var x = startX; x <= endX; x += step) {
-      var envL = smoothstep(startX, startX + taper, x);
-      var envR = smoothstep(endX, endX - taper, x);
+    var svgH = 34;
+    var baseline = 24;
+
+    var windDir = rand() < 0.5 ? -1 : 1;
+    var peakCenter = 0.5 + windDir * (0.16 + rand() * 0.22);
+
+    var windows = [];
+    if (spec.patches > 0) {
+      for (var p = 0; p < spec.patches; p++) {
+        var segCenter;
+        if (spec.patches === 1) {
+          segCenter = windDir < 0 ? 0.24 + rand() * 0.16 : 0.60 + rand() * 0.16;
+        } else {
+          segCenter = (p + 0.25 + rand() * 0.5) / spec.patches;
+        }
+        var halfW = spec.patchCov * (0.42 + rand() * 0.26);
+        windows.push([Math.max(0, segCenter - halfW), Math.min(1, segCenter + halfW)]);
+      }
+    }
+
+    var p1 = rand() * Math.PI * 2,
+      p2 = rand() * Math.PI * 2,
+      p3 = rand() * Math.PI * 2,
+      p4 = rand() * Math.PI * 2;
+    var f1 = ((1.2 + rand() * 1.4) * Math.PI * 2) / span;
+    var f2 = ((3.5 + rand() * 2.8) * Math.PI * 2) / span;
+    var f3 = ((8.5 + rand() * 5.5) * Math.PI * 2) / span;
+    var f4 = ((20.0 + rand() * 10.0) * Math.PI * 2) / span;
+
+    var mounds = [];
+    var moundCount =
+      level >= 8 ? 2 + Math.floor(rand() * 2) : level >= 5 ? 1 + Math.floor(rand() * 2) : 0;
+    for (var m = 0; m < moundCount; m++) {
+      mounds.push({
+        u: 0.12 + rand() * 0.76,
+        w: 0.09 + rand() * 0.16,
+        h: spec.amp * (0.45 + rand() * 0.65)
+      });
+    }
+
+    var edgeTaper = Math.min(34, span * (0.09 + level * 0.006));
+    var step = 2.2;
+    var samples = [];
+
+    for (var x = startX; x <= endX + 0.1; x += step) {
+      var cx = Math.min(endX, x);
+      var u = (cx - startX) / span;
+
+      var envL = smoothstep(startX, startX + edgeTaper, cx);
+      var envR = smoothstep(endX, endX - edgeTaper, cx);
       var env = envL * envR;
 
-      var wave =
-        Math.sin(x * f1 + p1) * 1.25 +
-        Math.sin(x * f2 + p2) * 0.85 +
-        Math.sin(x * f3 + p3) * 0.48 +
-        Math.sin(x * f4 + p4) * 0.24;
-
-      var h = Math.max(0.35, (baseH + wave) * env);
-      ptsTop.push([x, baseline - h]);
-      ptsMid.push([x, baseline - h * 0.44]);
-    }
-    ptsTop.push([endX, baseline + 0.5]);
-    ptsMid.push([endX, baseline + 0.7]);
-
-    function buildPath(pts, bottomOffset) {
-      var d = "M " + startX.toFixed(1) + " " + (baseline + bottomOffset).toFixed(1);
-      for (var i = 0; i < pts.length; i++) {
-        d += " L " + pts[i][0].toFixed(1) + " " + pts[i][1].toFixed(2);
+      if (windows.length > 0) {
+        var pMask = 0;
+        for (var wi = 0; wi < windows.length; wi++) {
+          var a = windows[wi][0],
+            b = windows[wi][1];
+          var feather = Math.min(0.12, (b - a) * 0.38);
+          var mL = smoothstep(a, a + feather, u);
+          var mR = smoothstep(b, b - feather, u);
+          pMask = Math.max(pMask, mL * mR);
+        }
+        env *= pMask;
       }
-      d += " L " + endX.toFixed(1) + " " + (baseline + bottomOffset).toFixed(1) + " Z";
-      return d;
+
+      var distPeak = Math.abs(u - peakCenter);
+      var skewBias = 1.0 + spec.skew * (0.55 - distPeak * 1.15);
+
+      var dx = cx - startX;
+      var wave =
+        Math.sin(dx * f1 + p1) * (spec.amp * 0.44) +
+        Math.sin(dx * f2 + p2) * (spec.amp * 0.28) +
+        Math.sin(dx * f3 + p3) * (spec.amp * 0.15) +
+        Math.sin(dx * f4 + p4) * (spec.amp * 0.07);
+
+      var moundLift = 0;
+      for (var mi = 0; mi < mounds.length; mi++) {
+        var md = (u - mounds[mi].u) / mounds[mi].w;
+        moundLift += mounds[mi].h * Math.exp(-md * md * 2.2);
+      }
+
+      var rawH = (spec.baseH * skewBias + wave + moundLift) * env;
+      var h = Math.max(0, Math.min(21.5, rawH));
+
+      var lipWave = 0.5 + 0.5 * Math.sin(dx * f2 * 1.3 + p3);
+      var lip =
+        env > 0.15 ? spec.overhang * (0.45 + 0.55 * lipWave) * Math.min(1, env * 1.5) : 0;
+
+      samples.push({ x: cx, h: h, lip: lip });
     }
+
+    var islands = [];
+    var cur = [];
+    for (var s = 0; s < samples.length; s++) {
+      if (samples[s].h > 0.18) {
+        cur.push(samples[s]);
+      } else if (cur.length > 0) {
+        if (cur.length >= 3) islands.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length >= 3) islands.push(cur);
+    if (islands.length === 0) return;
 
     var svgNS = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(svgNS, "svg");
@@ -92,7 +180,7 @@
     svg.style.top = -baseline + 0.5 + "px";
 
     var defs = document.createElementNS(svgNS, "defs");
-    var gradId = "xmasSnowGrad_" + (opts.seed || 1) + "_" + W;
+    var gradId = "xmasSnowLvGrad_" + seed + "_" + W;
     var lg = document.createElementNS(svgNS, "linearGradient");
     lg.setAttribute("id", gradId);
     lg.setAttribute("x1", "0");
@@ -100,62 +188,73 @@
     lg.setAttribute("x2", "0");
     lg.setAttribute("y2", "1");
 
-    var s1 = document.createElementNS(svgNS, "stop");
-    s1.setAttribute("offset", "0%");
-    s1.setAttribute("stop-color", isDark ? "#f2f8ff" : "#ffffff");
-
-    var s2 = document.createElementNS(svgNS, "stop");
-    s2.setAttribute("offset", "65%");
-    s2.setAttribute("stop-color", isDark ? "#d7e7fb" : "#e3eefc");
-
-    var s3 = document.createElementNS(svgNS, "stop");
-    s3.setAttribute("offset", "100%");
-    s3.setAttribute("stop-color", isDark ? "#b9d0ee" : "#c8dbf3");
-
-    lg.appendChild(s1);
-    lg.appendChild(s2);
-    lg.appendChild(s3);
+    var st1 = document.createElementNS(svgNS, "stop");
+    st1.setAttribute("offset", "0%");
+    st1.setAttribute("stop-color", isDark ? "#f4f9ff" : "#ffffff");
+    var st2 = document.createElementNS(svgNS, "stop");
+    st2.setAttribute("offset", "64%");
+    st2.setAttribute("stop-color", isDark ? "#d6e6fa" : "#e3eefc");
+    var st3 = document.createElementNS(svgNS, "stop");
+    st3.setAttribute("offset", "100%");
+    st3.setAttribute("stop-color", isDark ? "#b5cdeb" : "#c6daf2");
+    lg.appendChild(st1);
+    lg.appendChild(st2);
+    lg.appendChild(st3);
     defs.appendChild(lg);
     svg.appendChild(defs);
 
-    var pathBase = document.createElementNS(svgNS, "path");
-    pathBase.setAttribute("d", buildPath(ptsTop, 1.2));
-    pathBase.setAttribute("fill", "url(#" + gradId + ")");
-    if (!isDark) {
-      pathBase.setAttribute("stroke", "rgba(138, 176, 220, 0.48)");
-      pathBase.setAttribute("stroke-width", "0.7");
-    } else {
-      pathBase.setAttribute("stroke", "rgba(240, 248, 255, 0.35)");
-      pathBase.setAttribute("stroke-width", "0.4");
-    }
-    svg.appendChild(pathBase);
+    islands.forEach(function (pts) {
+      var dBody = "M " + pts[0].x.toFixed(1) + " " + baseline.toFixed(1);
+      for (var i = 0; i < pts.length; i++) {
+        dBody += " L " + pts[i].x.toFixed(1) + " " + (baseline - pts[i].h).toFixed(2);
+      }
+      dBody += " L " + pts[pts.length - 1].x.toFixed(1) + " " + baseline.toFixed(1);
+      for (var j = pts.length - 1; j >= 0; j--) {
+        dBody += " L " + pts[j].x.toFixed(1) + " " + (baseline + pts[j].lip).toFixed(2);
+      }
+      dBody += " Z";
 
-    var pathCrest = document.createElementNS(svgNS, "path");
-    var dCrest = "M " + ptsTop[0][0].toFixed(1) + " " + ptsTop[0][1].toFixed(2);
-    for (var j = 1; j < ptsTop.length; j++) {
-      dCrest += " L " + ptsTop[j][0].toFixed(1) + " " + ptsTop[j][1].toFixed(2);
-    }
-    for (var k = ptsMid.length - 1; k >= 0; k--) {
-      dCrest += " L " + ptsMid[k][0].toFixed(1) + " " + ptsMid[k][1].toFixed(2);
-    }
-    dCrest += " Z";
-    pathCrest.setAttribute("d", dCrest);
-    pathCrest.setAttribute("fill", isDark ? "rgba(246, 251, 255, 0.85)" : "rgba(255, 255, 255, 0.92)");
-    svg.appendChild(pathCrest);
+      var pBody = document.createElementNS(svgNS, "path");
+      pBody.setAttribute("d", dBody);
+      pBody.setAttribute("fill", "url(#" + gradId + ")");
+      pBody.setAttribute(
+        "stroke",
+        isDark ? "rgba(240, 248, 255, 0.36)" : "rgba(138, 176, 220, 0.50)"
+      );
+      pBody.setAttribute("stroke-width", isDark ? "0.4" : "0.7");
+      svg.appendChild(pBody);
+
+      var dCrest = "M " + pts[0].x.toFixed(1) + " " + (baseline - pts[0].h).toFixed(2);
+      for (var k = 1; k < pts.length; k++) {
+        dCrest += " L " + pts[k].x.toFixed(1) + " " + (baseline - pts[k].h).toFixed(2);
+      }
+      for (var m = pts.length - 1; m >= 0; m--) {
+        dCrest += " L " + pts[m].x.toFixed(1) + " " + (baseline - pts[m].h * 0.46).toFixed(2);
+      }
+      dCrest += " Z";
+
+      var pCrest = document.createElementNS(svgNS, "path");
+      pCrest.setAttribute("d", dCrest);
+      pCrest.setAttribute(
+        "fill",
+        isDark ? "rgba(248, 252, 255, 0.88)" : "rgba(255, 255, 255, 0.94)"
+      );
+      svg.appendChild(pCrest);
+    });
 
     el.appendChild(svg);
+    attachCornerFrostRandom(el, spec.frost, seed + 777, customOpts);
   }
 
-  /* ---------- 2. Window-Pane Matte Frost Grain & Hairline Ice Filaments ---------- */
-  function attachCornerFrost(el, opts) {
-    if (!el) return;
-    var rect = el.getBoundingClientRect();
-    var W = Math.round(rect.width);
-    var H = Math.round(rect.height);
-    if (W < 60 || H < 36) return;
+  /* ---------- Randomized Corner Frost Scaled by Level ---------- */
+  function attachCornerFrostRandom(el, baseIntensity, seed, opts) {
+    var W = el.offsetWidth;
+    var H = el.offsetHeight;
+    if (W < 48 || H < 24) return;
 
     var isDark = isDarkTheme();
     var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var rand = mulberry32(seed);
 
     var wrap = document.createElement("div");
     wrap.className = "xmas-frost-wrap";
@@ -171,16 +270,15 @@
     if (!ctx) return;
     ctx.scale(dpr, dpr);
 
-    var rand = mulberry32(opts.seed || 202);
-    var reach = opts.reach || Math.min(110, Math.max(54, Math.min(W, H) * 0.52));
-    var intensity = opts.intensity != null ? opts.intensity : 1.0;
+    var reach = Math.min(115, Math.max(42, Math.min(W, H) * 0.54));
+    var compact = H < 72;
     var onPhotoTop = !!opts.onPhotoTop;
 
     var corners = [
-      [W, 0, -1, 1, 1.05 * intensity, true],
-      [W, H, -1, -1, 0.88 * intensity, false],
-      [0, H, 1, -1, 0.72 * intensity, false],
-      [0, 0, 1, 1, 0.55 * intensity, true]
+      [W, 0, -1, 1, (0.45 + rand() * 0.85) * baseIntensity, true],
+      [W, H, -1, -1, (0.35 + rand() * 0.80) * baseIntensity, false],
+      [0, H, 1, -1, (0.30 + rand() * 0.80) * baseIntensity, false],
+      [0, 0, 1, 1, (0.35 + rand() * 0.85) * baseIntensity, true]
     ];
 
     corners.forEach(function (c) {
@@ -190,28 +288,31 @@
         dy = c[3],
         w = c[4],
         isTop = c[5];
-      if (w <= 0.05) return;
+      if (w <= 0.08) return;
 
       var lightFrost = isDark || (isTop && onPhotoTop);
       var rgb = lightFrost ? "232, 242, 255" : "126, 166, 215";
-      var mistAlpha = (lightFrost ? 0.17 : 0.13) * w;
+      var mistAlpha = Math.min(0.26, (lightFrost ? 0.16 : 0.13) * w);
 
-      var rMist = reach * (0.88 + rand() * 0.24);
+      var rMist = reach * (0.78 + rand() * 0.36);
       var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rMist);
       grad.addColorStop(0, "rgba(" + rgb + ", " + mistAlpha.toFixed(3) + ")");
-      grad.addColorStop(0.42, "rgba(" + rgb + ", " + (mistAlpha * 0.48).toFixed(3) + ")");
+      grad.addColorStop(0.42, "rgba(" + rgb + ", " + (mistAlpha * 0.46).toFixed(3) + ")");
       grad.addColorStop(1, "rgba(" + rgb + ", 0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      var grainCount = Math.round((opts.compact ? 170 : 280) * w);
+      var grainCount = Math.round((compact ? 140 : 250) * w);
       for (var d = 0; d < grainCount; d++) {
         var r = Math.pow(rand(), 2.1) * reach * 0.92;
         var theta = rand() * (Math.PI * 0.5);
         var px = cx + dx * Math.cos(theta) * r * 1.18;
         var py = cy + dy * Math.sin(theta) * r * 0.88;
         var falloff = Math.max(0, 1 - r / (reach * 0.94));
-        var pAlpha = (lightFrost ? 0.46 : 0.38) * falloff * (0.2 + rand() * 0.8) * w;
+        var pAlpha = Math.min(
+          0.75,
+          (lightFrost ? 0.45 : 0.38) * falloff * (0.2 + rand() * 0.8) * w
+        );
         var pSize = 0.32 + rand() * 0.72;
         ctx.beginPath();
         ctx.arc(px, py, pSize, 0, Math.PI * 2);
@@ -219,7 +320,7 @@
         ctx.fill();
       }
 
-      var filamentCount = Math.round((opts.compact ? 22 : 34) * w);
+      var filamentCount = Math.round((compact ? 18 : 30) * w);
       for (var i = 0; i < filamentCount; i++) {
         var alongHoriz = rand() < 0.58;
         var edgeSpread = reach * 0.78;
@@ -240,7 +341,10 @@
         var mx = (sx + ex) * 0.5 - Math.sin(angle) * bend;
         var my = (sy + ey) * 0.5 + Math.cos(angle) * bend;
 
-        var lineAlpha = (lightFrost ? 0.09 + rand() * 0.22 : 0.1 + rand() * 0.2) * w;
+        var lineAlpha = Math.min(
+          0.45,
+          (lightFrost ? 0.09 + rand() * 0.21 : 0.1 + rand() * 0.19) * w
+        );
         var lgLine = ctx.createLinearGradient(sx, sy, ex, ey);
         lgLine.addColorStop(0, "rgba(" + rgb + ", " + lineAlpha.toFixed(3) + ")");
         lgLine.addColorStop(0.6, "rgba(" + rgb + ", " + (lineAlpha * 0.42).toFixed(3) + ")");
@@ -281,62 +385,81 @@
     }
   }
 
+  function buildTargetList() {
+    var rand = mulberry32(pageBaseSeed);
+    var bag = [];
+    var lastLv = -10;
+
+    function drawRandomLevel(minLv, maxLv) {
+      if (bag.length === 0) {
+        bag = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        for (var i = bag.length - 1; i > 0; i--) {
+          var j = Math.floor(rand() * (i + 1));
+          var tmp = bag[i];
+          bag[i] = bag[j];
+          bag[j] = tmp;
+        }
+      }
+      for (var k = 0; k < bag.length; k++) {
+        var c = bag[k];
+        if (c >= minLv && c <= maxLv && Math.abs(c - lastLv) >= 2) {
+          bag.splice(k, 1);
+          lastLv = c;
+          return c;
+        }
+      }
+      var fb = minLv + Math.floor(rand() * (maxLv - minLv + 1));
+      lastLv = fb;
+      return fb;
+    }
+
+    var raw = [];
+    function pushAll(selector, minLv, maxLv, onPhotoTop) {
+      var list = document.querySelectorAll(selector);
+      for (var i = 0; i < list.length; i++) {
+        raw.push({ el: list[i], min: minLv, max: maxLv, photo: !!onPhotoTop });
+      }
+    }
+
+    // All home, archive, about & post box containers
+    pushAll(".masthead-stats", 1, 7, false);
+    pushAll(".cat-bar", 1, 9, false);
+    pushAll(".collage-card", 1, 9, true);
+    pushAll(".featured-post", 2, 10, true);
+    pushAll(".post-card", 1, 10, true);
+    pushAll(".home-side .side-card", 1, 10, false);
+    pushAll(".home-side .side-rss", 1, 7, false);
+    pushAll(".pagination .page-btn", 1, 6, false);
+    pushAll(".archive-side .side-card", 2, 9, false);
+    pushAll(".about-hero-card", 3, 10, false);
+    pushAll(".about-contact", 2, 9, false);
+    pushAll(".pager-card:not(.is-empty)", 1, 8, false);
+
+    var out = [];
+    for (var n = 0; n < raw.length; n++) {
+      var item = raw[n];
+      out.push({
+        el: item.el,
+        level: drawRandomLevel(item.min, item.max),
+        seed: Math.floor(rand() * 900000) + n * 131 + 17,
+        photo: item.photo
+      });
+    }
+    return out;
+  }
+
   function renderAllDecorations() {
     clearDecorations();
-
-    // Home page targets
-    var catBar = document.querySelector(".cat-bar");
-    if (catBar) {
-      attachSnowCap(catBar, { seed: 14, inset: 22, height: 5.8 });
-      attachCornerFrost(catBar, { seed: 140, reach: 68, compact: true, intensity: 1.05 });
+    if (!assignedTargets) {
+      assignedTargets = buildTargetList();
     }
-
-    var featured = document.querySelector(".featured-post");
-    if (featured) {
-      attachSnowCap(featured, { seed: 23, inset: 20, height: 6.8 });
-      attachCornerFrost(featured, { seed: 230, reach: 112, intensity: 1.0, onPhotoTop: true });
-    }
-
-    var sideAbout = document.querySelector(".home-side .side-about");
-    if (sideAbout) {
-      attachSnowCap(sideAbout, { seed: 31, inset: 14, height: 5.6 });
-      attachCornerFrost(sideAbout, { seed: 310, reach: 82, intensity: 0.9 });
-    }
-
-    var cards = document.querySelectorAll(".post-card");
-    for (var i = 0; i < cards.length; i++) {
-      attachSnowCap(cards[i], { seed: 47 + i * 19, inset: 16, height: 5.0 });
-      attachCornerFrost(cards[i], { seed: 470 + i * 31, reach: 78, intensity: 0.72, onPhotoTop: true });
-    }
-
-    // Archive page sidebar top card
-    var archiveSideCard = document.querySelector(".archive-side .side-card");
-    if (archiveSideCard) {
-      attachSnowCap(archiveSideCard, { seed: 61, inset: 14, height: 5.6 });
-      attachCornerFrost(archiveSideCard, { seed: 610, reach: 82, intensity: 0.88 });
-    }
-
-    // About page cards
-    var aboutHero = document.querySelector(".about-hero-card");
-    if (aboutHero) {
-      attachSnowCap(aboutHero, { seed: 71, inset: 20, height: 6.4 });
-      attachCornerFrost(aboutHero, { seed: 710, reach: 105, intensity: 0.95 });
-    }
-    var aboutContact = document.querySelector(".about-contact");
-    if (aboutContact) {
-      attachSnowCap(aboutContact, { seed: 73, inset: 20, height: 5.6 });
-      attachCornerFrost(aboutContact, { seed: 730, reach: 92, intensity: 0.85 });
-    }
-
-    // Post page bottom pager cards
-    var pagers = document.querySelectorAll(".pager-card:not(.is-empty)");
-    for (var p = 0; p < pagers.length; p++) {
-      attachSnowCap(pagers[p], { seed: 83 + p * 11, inset: 14, height: 5.0 });
-      attachCornerFrost(pagers[p], { seed: 830 + p * 23, reach: 74, intensity: 0.8 });
+    for (var i = 0; i < assignedTargets.length; i++) {
+      var t = assignedTargets[i];
+      attachSnowByLevel(t.el, t.level, t.seed, { onPhotoTop: t.photo });
     }
   }
 
-  /* ---------- 3. Gentle Ambient Pinpoint Snowfall ---------- */
+  /* ---------- Gentle Ambient Pinpoint Snowfall ---------- */
   var snowCanvas = null;
   var snowCtx = null;
   var flakes = [];
@@ -374,7 +497,7 @@
   }
 
   function seedFlakes() {
-    var rand = mulberry32(20261225);
+    var rand = mulberry32(pageBaseSeed + 99);
     var count = viewW < 640 ? 34 : 58;
     flakes = [];
     for (var i = 0; i < count; i++) {
@@ -476,7 +599,6 @@
     else startSnowLoop();
   });
 
-  /* ---------- Lifecycle, Resize & Theme Sync ---------- */
   var resizeTimer = null;
   var lastWidth = window.innerWidth || 0;
 

@@ -2108,9 +2108,39 @@ button {
   background: radial-gradient(1100px 440px at 50% 0%, rgba(28, 38, 56, 0.34) 0%, rgba(22, 24, 29, 0) 75%);
 }
 
-[data-xmas="on"] .cat-bar {
+[data-xmas="on"] .masthead-stats,
+[data-xmas="on"] .cat-bar,
+[data-xmas="on"] .side-card,
+[data-xmas="on"] .side-rss,
+[data-xmas="on"] .page-btn,
+[data-xmas="on"] .about-hero-card,
+[data-xmas="on"] .pager-card {
   position: relative;
   overflow: visible;
+}
+
+[data-xmas="on"] .home-cats {
+  margin-top: 22px;
+}
+
+[data-xmas="on"] .home-side {
+  gap: 24px;
+}
+
+[data-xmas="on"] .post-grid {
+  row-gap: 30px;
+}
+
+[data-xmas="on"] .archive-side .side-card + .side-card {
+  margin-top: 24px;
+}
+
+[data-xmas="on"] .collage-card {
+  overflow: visible;
+}
+
+[data-xmas="on"] .collage-card img {
+  border-radius: 17px;
 }
 
 [data-xmas="on"] .cat-nav {
@@ -2126,6 +2156,7 @@ button {
 }
 
 [data-xmas="on"] .featured-post {
+  position: relative;
   overflow: visible;
 }
 
@@ -2156,13 +2187,8 @@ button {
   overflow: hidden;
 }
 
-[data-xmas="on"] .side-card,
-[data-xmas="on"] .about-hero-card,
-[data-xmas="on"] .pager-card {
-  position: relative;
-}
-
 [data-xmas="on"] .about-contact {
+  position: relative;
   overflow: visible;
 }
 
