@@ -347,7 +347,7 @@ button {
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 780px) {
   .nav-weather.is-ready {
     display: none;
   }

@@ -1,70 +1,16 @@
-/* ztow Blog — Visitor IP city + Open-Meteo live weather & Air Quality (CN AQI) */
+/* ztow Blog — Fixed Harbin ("此时的哈尔滨") live weather & CN Standard AQI */
 (function () {
   "use strict";
 
-  var CACHE_KEY = "ztow_weather_v2";
+  var CACHE_KEY = "ztow_weather_v3";
   var CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
-  var HARBIN_FALLBACK = {
+  // Author's home city: Harbin (fixed regardless of visitor location)
+  var HARBIN = {
     city: "哈尔滨",
+    prefix: "此时的哈尔滨",
     latitude: 45.7576,
-    longitude: 126.6409,
-    isFallback: true
-  };
-
-  var CN_CITY_COORDS = {
-    "哈尔滨": [45.7576, 126.6409],
-    "齐齐哈尔": [47.3543, 123.9182],
-    "牡丹江": [44.5517, 129.6332],
-    "佳木斯": [46.7999, 130.3189],
-    "大庆": [46.5876, 125.1038],
-    "鸡西": [45.2951, 130.9693],
-    "漠河": [52.972, 122.536],
-    "长春": [43.8171, 125.3235],
-    "吉林": [43.8379, 126.5496],
-    "沈阳": [41.8057, 123.4315],
-    "大连": [38.914, 121.6147],
-    "北京": [39.9042, 116.4074],
-    "天津": [39.0842, 117.201],
-    "上海": [31.2304, 121.4737],
-    "重庆": [29.563, 106.5516],
-    "广州": [23.1291, 113.2644],
-    "深圳": [22.5431, 114.0579],
-    "珠海": [22.271, 113.5767],
-    "佛山": [23.0215, 113.1214],
-    "东莞": [23.0207, 113.7518],
-    "杭州": [30.2741, 120.1551],
-    "宁波": [29.8683, 121.544],
-    "南京": [32.0603, 118.7969],
-    "苏州": [31.2989, 120.5853],
-    "无锡": [31.4912, 120.3119],
-    "成都": [30.5728, 104.0668],
-    "武汉": [30.5928, 114.3055],
-    "西安": [34.3416, 108.9398],
-    "长沙": [28.2282, 112.9388],
-    "郑州": [34.7466, 113.6253],
-    "济南": [36.6512, 117.1201],
-    "青岛": [36.0671, 120.3826],
-    "合肥": [31.8206, 117.2272],
-    "福州": [26.0745, 119.2965],
-    "厦门": [24.4798, 118.0894],
-    "南昌": [28.682, 115.8579],
-    "昆明": [25.0389, 102.7183],
-    "贵阳": [26.647, 106.6302],
-    "南宁": [22.817, 108.3665],
-    "海口": [20.044, 110.1999],
-    "三亚": [18.2528, 109.5119],
-    "石家庄": [38.0428, 114.5149],
-    "太原": [37.8706, 112.5489],
-    "呼和浩特": [40.8426, 111.7492],
-    "兰州": [36.0611, 103.8343],
-    "西宁": [36.6171, 101.7782],
-    "银川": [38.4872, 106.2309],
-    "乌鲁木齐": [43.8256, 87.6168],
-    "拉萨": [29.65, 91.1],
-    "香港": [22.3193, 114.1694],
-    "澳门": [22.1987, 113.5439],
-    "台北": [25.033, 121.5654]
+    longitude: 126.6409
   };
 
   // All 28 WMO Weather interpretation codes -> [label, category, intensityTier(0..3)]
@@ -188,17 +134,6 @@
     };
   }
 
-  function cleanCityName(raw) {
-    if (!raw || typeof raw !== "string") return "";
-    var s = raw.trim();
-    if (s.length > 2 && /市$/.test(s)) {
-      s = s.replace(/市$/, "");
-    } else if (s.length > 3 && /(地区|自治州|特别行政区)$/.test(s)) {
-      s = s.replace(/(地区|自治州|特别行政区)$/, "");
-    }
-    return s;
-  }
-
   function fetchJsonWithTimeout(url, timeoutMs) {
     return new Promise(function (resolve, reject) {
       var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -221,102 +156,16 @@
     });
   }
 
-  function geocodeCity(cityName) {
-    var coords = CN_CITY_COORDS[cityName];
-    if (coords) {
-      return Promise.resolve({ latitude: coords[0], longitude: coords[1] });
-    }
-    var url =
-      "https://geocoding-api.open-meteo.com/v1/search?name=" +
-      encodeURIComponent(cityName) +
-      "&count=1&language=zh&format=json";
-    return fetchJsonWithTimeout(url, 3500).then(function (data) {
-      if (data && data.results && data.results.length > 0) {
-        return {
-          latitude: data.results[0].latitude,
-          longitude: data.results[0].longitude
-        };
-      }
-      throw new Error("Geocode empty");
-    });
-  }
-
-  function detectLocation() {
-    try {
-      var overrideCity = new URLSearchParams(window.location.search).get("city");
-      if (overrideCity) {
-        var cleanedOverride = cleanCityName(overrideCity);
-        return geocodeCity(cleanedOverride).then(function (pos) {
-          return {
-            city: cleanedOverride,
-            latitude: pos.latitude,
-            longitude: pos.longitude,
-            isFallback: false
-          };
-        });
-      }
-    } catch (e) {}
-
-    return fetchJsonWithTimeout("https://api.mir6.com/api/ip_json", 2600)
-      .then(function (res) {
-        var rawCity = res && res.data && (res.data.city || res.data.province);
-        var city = cleanCityName(rawCity);
-        if (!city) throw new Error("No CN city");
-        return geocodeCity(city).then(function (pos) {
-          return {
-            city: city,
-            latitude: pos.latitude,
-            longitude: pos.longitude,
-            isFallback: false
-          };
-        });
-      })
-      .catch(function () {
-        return fetchJsonWithTimeout("https://ipwho.is/?lang=zh-CN", 2800).then(function (res) {
-          if (!res || res.success === false || typeof res.latitude !== "number") {
-            throw new Error("ipwho invalid");
-          }
-          var city = cleanCityName(res.city || res.region || res.country);
-          if (!city) throw new Error("ipwho empty");
-          return {
-            city: city,
-            latitude: res.latitude,
-            longitude: res.longitude,
-            isFallback: false
-          };
-        });
-      })
-      .catch(function () {
-        return fetchJsonWithTimeout(
-          "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=zh",
-          3000
-        ).then(function (res) {
-          if (!res || typeof res.latitude !== "number") throw new Error("bdc invalid");
-          var city = cleanCityName(res.city || res.locality || res.principalSubdivision);
-          if (!city) throw new Error("bdc empty");
-          return {
-            city: city,
-            latitude: res.latitude,
-            longitude: res.longitude,
-            isFallback: false
-          };
-        });
-      })
-      .catch(function () {
-        return HARBIN_FALLBACK;
-      });
-  }
-
-  function fetchLiveWeatherAndAir(loc) {
-    var lat = Number(loc.latitude).toFixed(4);
-    var lon = Number(loc.longitude).toFixed(4);
+  function fetchHarbinWeatherAndAir() {
+    var lat = HARBIN.latitude.toFixed(4);
+    var lon = HARBIN.longitude.toFixed(4);
 
     var wxUrl =
       "https://api.open-meteo.com/v1/forecast?latitude=" +
       lat +
       "&longitude=" +
       lon +
-      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,rain,showers,snowfall,snow_depth,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m&timezone=auto";
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,rain,showers,snowfall,snow_depth,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m&timezone=Asia%2FShanghai";
 
     var aqUrl =
       "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" +
@@ -349,7 +198,6 @@
       }
 
       var air = evaluateAirQuality(aqData && aqData.current);
-      // If sky has no rain/snow/fog, but severe smog/dust is occurring, reflect it naturally
       if (category === "clear" || category === "cloudy") {
         if (air.airType === "dust" && air.aqi >= 150) {
           condition = air.aqiLabel;
@@ -363,15 +211,11 @@
       var snowfall = typeof cur.snowfall === "number" ? cur.snowfall : 0;
       var isSnowing = category === "snow" || snowfall > 0;
       var isRaining = category === "rain" || category === "storm";
-      var isHail = code === 96 || code === 99;
-      var isGraupel = code === 77;
-      var isFreezingFog = code === 48;
 
       return {
-        city: loc.city,
-        isFallbackCity: !!loc.isFallback,
-        latitude: Number(lat),
-        longitude: Number(lon),
+        city: HARBIN.city,
+        latitude: HARBIN.latitude,
+        longitude: HARBIN.longitude,
         temp: Math.round(cur.temperature_2m),
         tempRaw: cur.temperature_2m,
         feelsLike: Math.round(cur.apparent_temperature),
@@ -384,10 +228,10 @@
         isSnowing: isSnowing,
         isRaining: isRaining,
         isStorm: category === "storm",
-        isHail: isHail,
-        isGraupel: isGraupel,
+        isHail: code === 96 || code === 99,
+        isGraupel: code === 77,
         isFog: category === "fog",
-        isFreezingFog: isFreezingFog,
+        isFreezingFog: code === 48,
         snowfallCm: snowfall,
         snowDepthCm: snowDepthCm,
         hasSnowOnGround: snowDepthCm > 0,
@@ -426,19 +270,19 @@
           aqi: 36, aqiLabel: "优", aqiTier: "good", airType: "clean"
         },
         rainstorm: {
-          city: "深圳", temp: 21, tempRaw: 21.3, feelsLike: 23, code: 95, condition: "雷阵雨",
+          city: "哈尔滨", temp: 21, tempRaw: 21.3, feelsLike: 23, code: 95, condition: "雷阵雨",
           category: "storm", precipTier: 3, isDay: false, isSnowing: false, isRaining: true, isStorm: true,
           snowDepthCm: 0, hasSnowOnGround: false, windSpeedKmh: 34, windDirDeg: 135, cloudCover: 100,
           aqi: 26, aqiLabel: "优", aqiTier: "good", airType: "clean"
         },
         drizzle: {
-          city: "杭州", temp: 15, tempRaw: 15.1, feelsLike: 15, code: 53, condition: "毛毛雨",
+          city: "哈尔滨", temp: 15, tempRaw: 15.1, feelsLike: 15, code: 53, condition: "毛毛雨",
           category: "rain", precipTier: 1, isDay: true, isSnowing: false, isRaining: true,
           snowDepthCm: 0, hasSnowOnGround: false, windSpeedKmh: 6, windDirDeg: 90, cloudCover: 88,
           aqi: 38, aqiLabel: "优", aqiTier: "good", airType: "clean"
         },
         clearnight: {
-          city: "北京", temp: 14, tempRaw: 14.0, feelsLike: 13, code: 0, condition: "晴夜",
+          city: "哈尔滨", temp: 14, tempRaw: 14.0, feelsLike: 13, code: 0, condition: "晴夜",
           category: "clear", precipTier: 0, isDay: false, isSnowing: false, isRaining: false,
           snowDepthCm: 0, hasSnowOnGround: false, windSpeedKmh: 5, windDirDeg: 0, cloudCover: 4,
           aqi: 28, aqiLabel: "优", aqiTier: "good", airType: "clean"
@@ -450,7 +294,7 @@
           aqi: 236, aqiLabel: "重度", aqiTier: "heavy", airType: "smog", pm25: 186, pm10: 210
         },
         dust: {
-          city: "呼和浩特", temp: 11, tempRaw: 11.2, feelsLike: 8, code: 2, condition: "沙尘",
+          city: "哈尔滨", temp: 11, tempRaw: 11.2, feelsLike: 8, code: 2, condition: "沙尘",
           category: "cloudy", precipTier: 0, isDay: true, isSnowing: false, isRaining: false,
           snowDepthCm: 0, hasSnowOnGround: false, windSpeedKmh: 28, windDirDeg: 300, cloudCover: 50,
           aqi: 285, aqiLabel: "沙尘", aqiTier: "severe", airType: "dust", pm25: 92, pm10: 410
@@ -475,7 +319,7 @@
   function readCache() {
     try {
       var params = new URLSearchParams(window.location.search);
-      if (params.get("weather_refresh") === "1" || params.get("city") || params.get("wx")) return null;
+      if (params.get("weather_refresh") === "1" || params.get("wx")) return null;
       var raw = localStorage.getItem(CACHE_KEY);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
@@ -490,17 +334,18 @@
   function writeCache(weather) {
     try {
       var params = new URLSearchParams(window.location.search);
-      if (params.get("city") || params.get("wx")) return;
+      if (params.get("wx")) return;
       localStorage.removeItem("ztow_weather_v1");
+      localStorage.removeItem("ztow_weather_v2");
       localStorage.setItem(CACHE_KEY, JSON.stringify(weather));
     } catch (e) {}
   }
 
   function renderWeatherBadges(w) {
     if (!w) return;
-    var summaryText = w.city + " · " + w.temp + "°C " + w.condition;
+    var summaryText = HARBIN.prefix + " · " + w.temp + "°C " + w.condition;
     var detailParts = [
-      w.city + (w.isDebugPreset ? "（场景预览）" : w.isFallbackCity ? "（默认回退）" : "（IP 自动识别）"),
+      HARBIN.prefix + (w.isDebugPreset ? "（场景预览）" : ""),
       "实时 " + w.tempRaw + "°C（体感 " + w.feelsLike + "°C）",
       "天气：" + w.condition + " (WMO " + w.code + ")",
       "风速：" + w.windSpeedKmh + " km/h"
@@ -570,8 +415,7 @@
       publishWeather(cached);
       return;
     }
-    detectLocation()
-      .then(fetchLiveWeatherAndAir)
+    fetchHarbinWeatherAndAir()
       .then(function (weather) {
         writeCache(weather);
         publishWeather(weather);
