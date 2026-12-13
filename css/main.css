@@ -275,6 +275,62 @@ button {
   box-shadow: 0 0 6px rgba(165, 210, 255, 0.7);
 }
 
+.weather-dot[data-cat="haze"] {
+  background: #ec8e53;
+}
+
+.weather-aqi {
+  display: none;
+  align-items: center;
+  margin-left: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.70rem;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.weather-aqi.is-visible {
+  display: inline-flex;
+}
+
+.weather-aqi[data-tier="mod"] {
+  color: #b57c14;
+  background: rgba(232, 185, 84, 0.16);
+  border: 1px solid rgba(210, 158, 52, 0.30);
+}
+
+[data-theme="dark"] .weather-aqi[data-tier="mod"] {
+  color: #e8b954;
+  background: rgba(232, 185, 84, 0.13);
+  border-color: rgba(232, 185, 84, 0.28);
+}
+
+.weather-aqi[data-tier="heavy"] {
+  color: #c45d1e;
+  background: rgba(236, 142, 83, 0.16);
+  border: 1px solid rgba(220, 120, 60, 0.32);
+}
+
+[data-theme="dark"] .weather-aqi[data-tier="heavy"] {
+  color: #ec8e53;
+  background: rgba(236, 142, 83, 0.16);
+  border-color: rgba(236, 142, 83, 0.34);
+}
+
+.weather-aqi[data-tier="severe"] {
+  color: #c53b27;
+  background: rgba(232, 107, 88, 0.16);
+  border: 1px solid rgba(215, 88, 70, 0.34);
+}
+
+[data-theme="dark"] .weather-aqi[data-tier="severe"] {
+  color: #f07662;
+  background: rgba(232, 107, 88, 0.18);
+  border-color: rgba(232, 107, 88, 0.38);
+}
+
 .footer-weather {
   display: none;
   font-size: 0.82rem;
@@ -2098,52 +2154,85 @@ button {
 }
 
 /* ============================================================
-   Holiday / Winter Effect (active only when html[data-xmas="on"])
+   Live Weather & AQI Visibility Micro-Environment System
    ============================================================ */
-[data-xmas="on"][data-theme="light"] .masthead {
+
+/* Sky mood tints on masthead */
+[data-wx-sky="snow"][data-theme="light"] .masthead,
+[data-wx-sky="sunny-freeze"][data-theme="light"] .masthead {
   background: linear-gradient(180deg, #e8eff8 0%, #f3f7fc 55%, #ffffff 100%);
 }
 
-[data-xmas="on"][data-theme="dark"] .masthead {
+[data-wx-sky="snow"][data-theme="dark"] .masthead {
   background: radial-gradient(1100px 440px at 50% 0%, rgba(28, 38, 56, 0.34) 0%, rgba(22, 24, 29, 0) 75%);
 }
 
-[data-xmas="on"] .masthead-stats,
-[data-xmas="on"] .cat-bar,
-[data-xmas="on"] .side-card,
-[data-xmas="on"] .side-rss,
-[data-xmas="on"] .page-btn,
-[data-xmas="on"] .about-hero-card,
-[data-xmas="on"] .pager-card {
+[data-wx-sky="sunny-freeze"][data-theme="dark"] .masthead {
+  background: radial-gradient(960px 420px at 72% -10%, rgba(110, 175, 255, 0.14) 0%, rgba(28, 38, 56, 0.20) 48%, rgba(22, 24, 29, 0) 78%);
+}
+
+[data-wx-sky="rain"][data-theme="light"] .masthead {
+  background: linear-gradient(180deg, #e4ebf4 0%, #f1f5fa 58%, #ffffff 100%);
+}
+
+[data-wx-sky="rain"][data-theme="dark"] .masthead {
+  background:
+    radial-gradient(680px 260px at 26% 0%, rgba(118, 165, 232, 0.12) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(16, 23, 36, 0.80) 0%, rgba(22, 24, 29, 0) 82%);
+}
+
+[data-wx-sky="clear-night"][data-theme="dark"] .masthead {
+  background: radial-gradient(980px 440px at 50% -15%, rgba(36, 48, 78, 0.30) 0%, rgba(22, 24, 29, 0) 76%);
+}
+
+[data-wx-sky="fog"][data-theme="light"] .masthead {
+  background: linear-gradient(180deg, rgba(214, 224, 236, 0.65) 0%, rgba(235, 241, 248, 0.32) 60%, #ffffff 100%);
+}
+
+[data-wx-sky="fog"][data-theme="dark"] .masthead {
+  background:
+    radial-gradient(900px 340px at 30% 10%, rgba(210, 224, 240, 0.14) 0%, transparent 72%),
+    radial-gradient(820px 320px at 78% 18%, rgba(198, 214, 232, 0.11) 0%, transparent 74%),
+    linear-gradient(180deg, rgba(190, 206, 224, 0.13) 0%, rgba(190, 206, 224, 0.04) 62%, rgba(22, 24, 29, 0) 100%);
+}
+
+/* Box top surface mode (enabled when snow caps or rain droplets are active) */
+[data-wx-boxes="on"] .masthead-stats,
+[data-wx-boxes="on"] .cat-bar,
+[data-wx-boxes="on"] .side-card,
+[data-wx-boxes="on"] .side-rss,
+[data-wx-boxes="on"] .page-btn,
+[data-wx-boxes="on"] .about-hero-card,
+[data-wx-boxes="on"] .pager-card {
   position: relative;
   overflow: visible;
 }
 
-[data-xmas="on"] .home-cats {
+[data-wx-boxes="on"] .home-cats {
   margin-top: 22px;
 }
 
-[data-xmas="on"] .home-side {
+[data-wx-boxes="on"] .home-side {
   gap: 24px;
 }
 
-[data-xmas="on"] .post-grid {
+[data-wx-boxes="on"] .post-grid {
   row-gap: 30px;
 }
 
-[data-xmas="on"] .archive-side .side-card + .side-card {
+[data-wx-boxes="on"] .archive-side .side-card + .side-card {
   margin-top: 24px;
 }
 
-[data-xmas="on"] .collage-card {
+[data-wx-boxes="on"] .collage-card {
   overflow: visible;
 }
 
-[data-xmas="on"] .collage-card img {
+[data-wx-boxes="on"] .collage-card img {
   border-radius: 17px;
 }
 
-[data-xmas="on"] .cat-nav {
+[data-wx-boxes="on"] .cat-nav {
   position: relative;
   z-index: 2;
   overflow-x: auto;
@@ -2151,48 +2240,48 @@ button {
   scrollbar-width: none;
 }
 
-[data-xmas="on"] .cat-nav::-webkit-scrollbar {
+[data-wx-boxes="on"] .cat-nav::-webkit-scrollbar {
   display: none;
 }
 
-[data-xmas="on"] .featured-post {
+[data-wx-boxes="on"] .featured-post {
   position: relative;
   overflow: visible;
 }
 
-[data-xmas="on"] .featured-media {
+[data-wx-boxes="on"] .featured-media {
   border-radius: 19px 19px 0 0;
   overflow: hidden;
 }
 
 @media (max-width: 640px) {
-  [data-xmas="on"] .featured-media {
+  [data-wx-boxes="on"] .featured-media {
     border-radius: 15px 15px 0 0;
   }
 }
 
-[data-xmas="on"] .featured-body,
-[data-xmas="on"] .post-card-body {
+[data-wx-boxes="on"] .featured-body,
+[data-wx-boxes="on"] .post-card-body {
   position: relative;
   z-index: 2;
 }
 
-[data-xmas="on"] .post-card {
+[data-wx-boxes="on"] .post-card {
   position: relative;
   overflow: visible;
 }
 
-[data-xmas="on"] .post-card-cover {
+[data-wx-boxes="on"] .post-card-cover {
   border-radius: 15px 15px 0 0;
   overflow: hidden;
 }
 
-[data-xmas="on"] .about-contact {
+[data-wx-boxes="on"] .about-contact {
   position: relative;
   overflow: visible;
 }
 
-[data-xmas="on"] .about-contact::before {
+[data-wx-boxes="on"] .about-contact::before {
   border-radius: 20px 0 0 20px;
 }
 
@@ -2205,7 +2294,8 @@ button {
   z-index: 95;
 }
 
-.xmas-snow-cap {
+.xmas-snow-cap,
+.wx-wet-rim {
   position: absolute;
   left: 0;
   width: 100%;
@@ -2236,4 +2326,90 @@ button {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ============================================================
+   AQI Low-Visibility Depth Extinction (Smog PM2.5 vs Dust PM10)
+   Near text remains 100% crisp; distant collage & horizon fade
+   continuously via --haze-* CSS custom properties!
+   ============================================================ */
+.wx-haze-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 88;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+[data-haze="smog"] .wx-haze-veil {
+  opacity: 1;
+  background:
+    radial-gradient(960px 460px at 78% 16%, rgba(162, 148, 130, var(--haze-spot-op, 0)) 0%, transparent 74%),
+    linear-gradient(180deg, rgba(154, 142, 124, var(--haze-veil-op, 0)) 0%, rgba(140, 130, 114, var(--haze-mid-op, 0)) 54%, rgba(132, 122, 108, var(--haze-low-op, 0)) 100%);
+}
+
+[data-haze="dust"] .wx-haze-veil {
+  opacity: 1;
+  background:
+    radial-gradient(960px 460px at 78% 16%, rgba(198, 154, 96, var(--haze-spot-op, 0)) 0%, transparent 74%),
+    linear-gradient(180deg, rgba(188, 146, 90, var(--haze-veil-op, 0)) 0%, rgba(166, 128, 80, var(--haze-mid-op, 0)) 54%, rgba(155, 120, 74, var(--haze-low-op, 0)) 100%);
+}
+
+[data-haze="smog"][data-theme="dark"] .masthead {
+  background:
+    radial-gradient(1050px 460px at 62% 18%, rgba(166, 152, 132, var(--haze-sky-op, 0.16)) 0%, transparent 82%),
+    linear-gradient(180deg, rgba(156, 143, 124, var(--haze-sky-op, 0.16)) 0%, rgba(22, 24, 29, 0) 100%);
+}
+
+[data-haze="smog"][data-theme="light"] .masthead {
+  background:
+    linear-gradient(180deg, rgba(186, 178, 166, var(--haze-sky-op, 0.22)) 0%, rgba(205, 198, 188, var(--haze-mid-op, 0.08)) 62%, #ffffff 100%);
+}
+
+[data-haze="dust"][data-theme="dark"] .masthead {
+  background:
+    radial-gradient(1050px 460px at 62% 18%, rgba(196, 152, 94, var(--haze-sky-op, 0.18)) 0%, transparent 82%),
+    linear-gradient(180deg, rgba(186, 144, 88, var(--haze-sky-op, 0.18)) 0%, rgba(22, 24, 29, 0) 100%);
+}
+
+[data-haze="dust"][data-theme="light"] .masthead {
+  background:
+    linear-gradient(180deg, rgba(216, 184, 138, var(--haze-sky-op, 0.25)) 0%, rgba(228, 205, 172, var(--haze-mid-op, 0.10)) 62%, #ffffff 100%);
+}
+
+[data-haze] .collage-back {
+  filter: blur(var(--far-blur, 0px)) saturate(var(--far-sat, 1)) contrast(var(--far-con, 1));
+  opacity: var(--far-op, 1);
+  transition: filter 0.6s ease, opacity 0.6s ease;
+}
+
+[data-haze] .collage-third {
+  filter: blur(var(--mid-blur, 0px)) saturate(var(--mid-sat, 1)) contrast(var(--mid-con, 1));
+  opacity: var(--mid-op, 1);
+  transition: filter 0.6s ease, opacity 0.6s ease;
+}
+
+[data-haze] .collage-front {
+  filter: saturate(var(--near-sat, 1)) contrast(var(--near-con, 1));
+  opacity: var(--near-op, 1);
+  transition: filter 0.6s ease, opacity 0.6s ease;
+}
+
+[data-haze="dust"] .collage-back {
+  filter: blur(var(--far-blur, 0px)) sepia(var(--dust-sepia, 0.35)) saturate(var(--far-sat, 1)) contrast(var(--far-con, 1));
+}
+
+[data-haze="dust"] .collage-third {
+  filter: blur(var(--mid-blur, 0px)) sepia(calc(var(--dust-sepia, 0.35) * 0.65)) saturate(var(--mid-sat, 1)) contrast(var(--mid-con, 1));
+}
+
+[data-haze] .featured-media img,
+[data-haze] .post-card-cover img {
+  filter: saturate(var(--near-sat, 1)) contrast(var(--near-con, 1));
+  transition: transform 0.45s ease, filter 0.6s ease;
+}
+
+[data-haze][data-theme="dark"] .xmas-snow-cap {
+  filter: sepia(0.10) brightness(var(--snow-dim, 0.94)) drop-shadow(0 -1px 2px rgba(0, 0, 0, 0.24));
 }

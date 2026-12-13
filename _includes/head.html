@@ -74,9 +74,9 @@
                 var root = document.documentElement;
                 root.setAttribute("data-theme", theme);
                 if (holiday) {
-                    root.setAttribute("data-xmas", "on");
+                    root.setAttribute("data-holiday", "on");
                 } else {
-                    root.removeAttribute("data-xmas");
+                    root.removeAttribute("data-holiday");
                 }
                 var bg = theme === "dark" ? "#16181d" : "#ffffff";
                 root.style.backgroundColor = bg;
