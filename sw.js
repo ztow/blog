@@ -1,5 +1,5 @@
 /* ztow Blog service worker */
-const CACHE_NAME = "ztow-blog-v9";
+const CACHE_NAME = "ztow-blog-v10";
 const CORE_ASSETS = [
   "./",
   "./offline.html",
